@@ -286,7 +286,7 @@ button{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:man
     <header class="bar"><button class="icon-btn" data-back aria-label="יציאה מהמשחק"><svg><use href="#i-x"/></svg></button><h2></h2><span class="pill" data-turn></span></header>
     <div class="body center">
       <div class="meta" id="hoMeta"></div>
-      <p class="eyebrow">הטלפון עובר לקבוצה</p>
+      <p class="eyebrow" id="hoEyebrow">הטלפון עובר לקבוצה</p>
       <h1 class="big-name" id="hoName"></h1>
       <p class="lead" id="hoText"></p>
     </div>
@@ -458,10 +458,11 @@ button{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:man
     <h4>משחק חברים: קבוצה מול קבוצה</h4>
     <ol>
       <li>משחקים קבוצה מול קבוצה, ובכל קבוצה לפחות שני שחקנים. בוחרים כמה סבבים לשחק.</li>
-      <li>הקבוצה שבתור רואה משפט סודי: אחד השחקנים מקליט אותו, שומעים אותו הפוך, ושחקן אחר מהקבוצה מקליט חיקוי של ההפוך.</li>
-      <li>כשהחיקוי מוכן, הטלפון עובר לקבוצה הבאה. היא שומעת את החיקוי מתהפך בחזרה ומנסה לנחש מה נאמר.</li>
+      <li>בכל סבב כל קבוצה מבצעת הקלטה, הקלטה הפוכה וניסיון זיהוי.</li>
+      <li>נציג הקבוצה רואה משפט סודי ומקליט אותו, שומע אותו הפוך ומקליט חיקוי של ההפוך. שאר הקבוצה לא מציצים.</li>
+      <li>הנציג מעביר את הטלפון לשאר הקבוצה. הם שומעים את החיקוי מתהפך בחזרה ומנסים לנחש מה הנציג אמר. ככה כדאי לנציג להקליט כמה שיותר טוב!</li>
       <li>לכל סבב מוגרלת רמת קושי, זהה לכל השחקנים, והרמות מתחלקות שווה בין הסבבים.</li>
-      <li>ניחוש נכון שווה לקבוצה המנחשת 10 נקודות ברמה קלה, 20 בבינונית ו־30 בקשה. הקבוצה שצוברת הכי הרבה מנצחת!</li>
+      <li>ניחוש נכון מזכה את הקבוצה ב־10 נקודות ברמה קלה, 20 בבינונית ו־30 בקשה. הקבוצה שצוברת הכי הרבה מנצחת!</li>
     </ol>
     <button class="btn xl primary" data-close>הבנתי</button>
   </div>
@@ -1014,7 +1015,7 @@ function startParty() {
 }
 function beginTurn() {
   const n = players.length;
-  speakerIdx = turnNo % n; guesserIdx = (turnNo + 1) % n;
+  speakerIdx = turnNo % n; guesserIdx = speakerIdx;   // the representative's own team guesses
   turnLevel = roundLevels[roundOf(turnNo)] || 'easy';
   resetRound(); newPhrase();
   handoffStage = 'speaker';
@@ -1028,7 +1029,7 @@ function flip() {
   if (!bufs.imit) return;
   bufs.result = reverse(bufs.imit);
   judged = false;
-  if (mode === 'party') { handoffStage = 'guesser'; go('handoff'); }   // the guessing team takes the phone
+  if (mode === 'party') { handoffStage = 'guesser'; go('handoff'); }   // the representative hands the phone to the team
   else enterGuess();
 }
 function judge(correct) {
@@ -1094,8 +1095,8 @@ function render() {
   $('#roundsOut').textContent = rounds;
   $('#rMinus').disabled = rounds <= 1; $('#rPlus').disabled = rounds >= 10;
   $('#roundsHint').textContent = players.length >= 2
-    ? `בכל סבב כל קבוצה מקליטה פעם אחת ומנחשת פעם אחת, ובסך הכול יהיו ${players.length * rounds} תורות. רמת הקושי מוגרלת לכל סבב, זהה לכולם. בכל קבוצה צריכים לפחות שני שחקנים.`
-    : 'הוסיפו לפחות 2 קבוצות כדי להתחיל. בכל קבוצה צריכים לפחות שני שחקנים.';
+    ? `בכל סבב כל קבוצה מבצעת הקלטה, הקלטה הפוכה וניסיון זיהוי, ובסך הכול יהיו ${players.length * rounds} תורות. רמת הקושי מוגרלת לכל סבב, זהה לכולם. בכל קבוצה לפחות שני שחקנים: נציג שמקליט, ושאר הקבוצה מנחשים.`
+    : 'הוסיפו לפחות 2 קבוצות כדי להתחיל. בכל קבוצה לפחות שני שחקנים: נציג שמקליט, ושאר הקבוצה מנחשים.';
   $('#startGame').disabled = players.length < 2;
 
   // handoff
@@ -1104,8 +1105,9 @@ function render() {
     $('#hoName').textContent = players[who].name;
     fillMeta($('#hoMeta'), true);
     $('#hoText').textContent = handoffStage === 'speaker'
-      ? 'תורכם להקליט! אחד מכם אומר את המשפט הסודי, ומישהו אחר מהקבוצה מחקה אותו הפוך. שאר הקבוצות לא מציצות!'
-      : `תורכם לנחש! תשמעו מה יצא לקבוצת ${players[speakerIdx].name}, ונסו לנחש מה נאמר.`;
+      ? 'בחרו נציג. הנציג רואה את המשפט הסודי, מקליט אותו ומקליט את החיקוי ההפוך. שאר הקבוצה לא מציצים!'
+      : 'הנציג שלכם סיים! תשמעו מה יצא ונסו לנחש את המשפט. ניחוש נכון מזכה את הקבוצה בנקודות.';
+    $('#hoEyebrow').textContent = handoffStage === 'speaker' ? 'הטלפון עובר לקבוצה' : 'הנציג מעביר את הטלפון לשאר הקבוצה';
   }
 
   // secret
@@ -1127,13 +1129,13 @@ function render() {
   // imitate
   $$('#speedSeg [data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === speed));
   $('#flip').disabled = !bufs.imit || !!rec;
-  $('#flipTxt').textContent = party ? 'מוכנים! לקבוצה הבאה' : 'הפוך על הפוך!';
+  $('#flipTxt').textContent = party ? 'סיימתי! מעבירים לקבוצה' : 'הפוך על הפוך!';
   $('#flip use').setAttribute('href', party ? '#i-next' : '#i-flip');
 
   // result (party: listen and guess) / reveal (party: phrase + judge)
   $('#guessBox').classList.toggle('hidden', !party);
   if (party && players[guesserIdx]) {
-    $('#guessLead').textContent = `${players[guesserIdx].name}, מה נאמר? נחשו בקול!`;
+    $('#guessLead').textContent = `${players[guesserIdx].name}, מה הנציג שלכם אמר? נחשו בקול!`;
     $('#revLead').textContent = `${players[guesserIdx].name}, ניחשתם נכון?`;
   }
   $('#extraRow').classList.toggle('hidden', party);
