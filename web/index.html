@@ -263,13 +263,13 @@ button{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:man
 
   <!-- SETUP -->
   <section class="screen hidden" id="setup">
-    <header class="bar"><button class="icon-btn" data-back aria-label="חזרה"><svg><use href="#i-back"/></svg></button><h2>מי משחק?</h2><span class="pill"></span></header>
+    <header class="bar"><button class="icon-btn" data-back aria-label="חזרה"><svg><use href="#i-back"/></svg></button><h2>אילו קבוצות משחקות?</h2><span class="pill"></span></header>
     <div class="body">
       <ul class="players" id="plist"></ul>
-      <p class="empty-players" id="pempty">עוד אין שחקנים. הוסיפו לפחות שניים.</p>
+      <p class="empty-players" id="pempty">עוד אין קבוצות. הוסיפו לפחות שתיים, ובכל קבוצה לפחות שני שחקנים.</p>
       <form class="add" id="padd" autocomplete="off">
-        <input id="pname" maxlength="16" placeholder="שם שחקן" enterkeyhint="done">
-        <button class="btn" type="submit" aria-label="הוספת שחקן"><svg><use href="#i-plus"/></svg>צרפו</button>
+        <input id="pname" maxlength="16" placeholder="שם קבוצה" enterkeyhint="done">
+        <button class="btn" type="submit" aria-label="הוספת קבוצה"><svg><use href="#i-plus"/></svg>צרפו</button>
       </form>
       <div class="opt"><span>סבבים</span>
         <div class="stepper"><button id="rMinus" aria-label="פחות סבבים">−</button><output id="roundsOut">1</output><button id="rPlus" aria-label="יותר סבבים">+</button></div>
@@ -286,7 +286,7 @@ button{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:man
     <header class="bar"><button class="icon-btn" data-back aria-label="יציאה מהמשחק"><svg><use href="#i-x"/></svg></button><h2></h2><span class="pill" data-turn></span></header>
     <div class="body center">
       <div class="meta" id="hoMeta"></div>
-      <p class="eyebrow">הטלפון עובר אל</p>
+      <p class="eyebrow">הטלפון עובר לקבוצה</p>
       <h1 class="big-name" id="hoName"></h1>
       <p class="lead" id="hoText"></p>
     </div>
@@ -358,7 +358,7 @@ button{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:man
         <div class="rec-label" id="lbl-imit"></div>
       </div>
     </div>
-    <div class="foot"><button class="btn xl gold" id="flip"><svg><use href="#i-flip"/></svg>הפוך על הפוך!</button></div>
+    <div class="foot"><button class="btn xl gold" id="flip"><svg><use href="#i-flip"/></svg><span id="flipTxt">הפוך על הפוך!</span></button></div>
   </section>
 
   <!-- RESULT -->
@@ -455,12 +455,13 @@ button{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:man
       <li>מקשיבים לגרסה ההפוכה ומקליטים חיקוי שלה.</li>
       <li>החיקוי מתהפך בחזרה. אם הצלחתם, שומעים את המשפט המקורי!</li>
     </ol>
-    <h4>משחק קבוצתי</h4>
+    <h4>משחק חברים: קבוצה מול קבוצה</h4>
     <ol>
-      <li>בוחרים כמה סבבים לשחק. בכל סבב כל שחקן מחקה פעם אחת.</li>
-      <li>בכל תור שחקן אחד מקבל משפט סודי ומקליט אותו. השחקן הבא שומע רק את הגרסה ההפוכה, מחקה אותה ומנסה לנחש מה נאמר.</li>
+      <li>משחקים קבוצה מול קבוצה, ובכל קבוצה לפחות שני שחקנים. בוחרים כמה סבבים לשחק.</li>
+      <li>הקבוצה שבתור רואה משפט סודי: אחד השחקנים מקליט אותו, שומעים אותו הפוך, ושחקן אחר מהקבוצה מקליט חיקוי של ההפוך.</li>
+      <li>כשהחיקוי מוכן, הטלפון עובר לקבוצה הבאה. היא שומעת את החיקוי מתהפך בחזרה ומנסה לנחש מה נאמר.</li>
       <li>לכל סבב מוגרלת רמת קושי, זהה לכל השחקנים, והרמות מתחלקות שווה בין הסבבים.</li>
-      <li>ניחוש נכון שווה 10 נקודות ברמה קלה, 20 בבינונית ו־30 בקשה. מי שצובר הכי הרבה מנצח!</li>
+      <li>ניחוש נכון שווה לקבוצה המנחשת 10 נקודות ברמה קלה, 20 בבינונית ו־30 בקשה. הקבוצה שצוברת הכי הרבה מנצחת!</li>
     </ol>
     <button class="btn xl primary" data-close>הבנתי</button>
   </div>
@@ -938,7 +939,7 @@ async function startSpeakRec(tok) {
   speakState = 'starting'; renderSpeak();
   await startRec('orig', 10, ok => {
     if (tok !== speakToken || current !== 'speak') return;
-    if (ok) { speakState = 'idle'; handoffStage = 'guesser'; go('handoff'); }
+    if (ok) { speakState = 'idle'; go('imitate'); }
     else { speakState = 'fail'; renderSpeak(); }
   });
   if (tok !== speakToken) { if (rec) stopRec(); return; }
@@ -1004,7 +1005,7 @@ function resetRound() {
 }
 function startSolo() { mode = 'solo'; usedPhrases = new Set(); resetRound(); newPhrase(); go('secret'); }
 function startParty() {
-  if (players.length < 2) { toast('צריך לפחות 2 שחקנים'); return; }
+  if (players.length < 2) { toast('צריך לפחות 2 קבוצות'); return; }
   mode = 'party';
   players.forEach(p => p.score = 0);
   totalTurns = players.length * rounds; turnNo = 0; deltas = {};
@@ -1019,12 +1020,16 @@ function beginTurn() {
   handoffStage = 'speaker';
   go('handoff');
 }
+function enterGuess() {
+  go('result');
+  setTimeout(() => { if (current === 'result') play('result', 'wres'); }, 550);
+}
 function flip() {
   if (!bufs.imit) return;
   bufs.result = reverse(bufs.imit);
   judged = false;
-  go('result');
-  setTimeout(() => { if (current === 'result') play('result', 'wres'); }, 550);
+  if (mode === 'party') { handoffStage = 'guesser'; go('handoff'); }   // the guessing team takes the phone
+  else enterGuess();
 }
 function judge(correct) {
   if (judged) return;
@@ -1089,8 +1094,8 @@ function render() {
   $('#roundsOut').textContent = rounds;
   $('#rMinus').disabled = rounds <= 1; $('#rPlus').disabled = rounds >= 10;
   $('#roundsHint').textContent = players.length >= 2
-    ? `בכל סבב כל שחקן מחקה פעם אחת (${players.length * rounds} תורות בסך הכול). רמת הקושי מוגרלת לכל סבב, זהה לכולם.`
-    : 'הוסיפו לפחות 2 שחקנים (או קבוצות) כדי להתחיל.';
+    ? `בכל סבב כל קבוצה מקליטה פעם אחת ומנחשת פעם אחת, ובסך הכול יהיו ${players.length * rounds} תורות. רמת הקושי מוגרלת לכל סבב, זהה לכולם. בכל קבוצה צריכים לפחות שני שחקנים.`
+    : 'הוסיפו לפחות 2 קבוצות כדי להתחיל. בכל קבוצה צריכים לפחות שני שחקנים.';
   $('#startGame').disabled = players.length < 2;
 
   // handoff
@@ -1099,8 +1104,8 @@ function render() {
     $('#hoName').textContent = players[who].name;
     fillMeta($('#hoMeta'), true);
     $('#hoText').textContent = handoffStage === 'speaker'
-      ? 'תורך להקליט משפט סודי. אחרי הלחיצה יופיע המשפט, ותוך 5 שניות ההקלטה מתחילה. כל השאר: לא להציץ!'
-      : `יש הקלטה סודית מ${players[speakerIdx].name}. תורך להקשיב לה הפוך, לחקות אותה ולנחש מה נאמר.`;
+      ? 'תורכם להקליט! אחד מכם אומר את המשפט הסודי, ומישהו אחר מהקבוצה מחקה אותו הפוך. שאר הקבוצות לא מציצות!'
+      : `תורכם לנחש! תשמעו מה יצא לקבוצת ${players[speakerIdx].name}, ונסו לנחש מה נאמר.`;
   }
 
   // secret
@@ -1122,12 +1127,14 @@ function render() {
   // imitate
   $$('#speedSeg [data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === speed));
   $('#flip').disabled = !bufs.imit || !!rec;
+  $('#flipTxt').textContent = party ? 'מוכנים! לקבוצה הבאה' : 'הפוך על הפוך!';
+  $('#flip use').setAttribute('href', party ? '#i-next' : '#i-flip');
 
   // result (party: listen and guess) / reveal (party: phrase + judge)
   $('#guessBox').classList.toggle('hidden', !party);
   if (party && players[guesserIdx]) {
     $('#guessLead').textContent = `${players[guesserIdx].name}, מה נאמר? נחשו בקול!`;
-    $('#revLead').textContent = `${players[guesserIdx].name}, ניחשת נכון?`;
+    $('#revLead').textContent = `${players[guesserIdx].name}, ניחשתם נכון?`;
   }
   $('#extraRow').classList.toggle('hidden', party);
   $('#soloFoot').classList.toggle('hidden', party);
@@ -1233,7 +1240,7 @@ $('#howBtn').onclick = () => openModal('howModal');
 $('#padd').onsubmit = e => {
   e.preventDefault();
   const name = $('#pname').value.trim(); if (!name) return;
-  if (players.length >= 12) { toast('אפשר עד 12 שחקנים'); return; }
+  if (players.length >= 12) { toast('אפשר עד 12 קבוצות'); return; }
   if (players.some(p => p.name === name)) { toast('השם הזה כבר ברשימה'); return; }
   players.push({ name, score: 0 }); $('#pname').value = ''; savePlayers(); render();
   const ul = $('#plist'); ul.lastElementChild && ul.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1241,7 +1248,7 @@ $('#padd').onsubmit = e => {
 $('#rMinus').onclick = () => { rounds = Math.max(1, rounds - 1); store.set('rounds', rounds); render(); };
 $('#rPlus').onclick = () => { rounds = Math.min(5, rounds + 1); store.set('rounds', rounds); render(); };
 $('#startGame').onclick = startParty;
-$('#hoGo').onclick = () => { if (handoffStage === 'speaker') enterSpeak(); else go('imitate'); };
+$('#hoGo').onclick = () => { if (handoffStage === 'speaker') enterSpeak(); else enterGuess(); };
 $('#speakDone').onclick = () => { if (speakState === 'rec' && rec) stopRec(); };
 $('#speakRetry').onclick = beginCountdown;
 $('#toReveal').onclick = () => go('reveal');
