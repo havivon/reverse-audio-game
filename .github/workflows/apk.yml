@@ -18,3 +18,4 @@ jobs:
         with:
           name: achoranit-apk
           path: dist/achoranit.apk
+          retention-days: 3
